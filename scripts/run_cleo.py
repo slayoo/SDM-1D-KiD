@@ -133,7 +133,7 @@ def inputfiles(
 
     ### superdroplet_initialisation
     ### *(!)Note:* if changing geomean or geosig, be mindful of MINRADIUS/MAXRADIUS in config.yaml
-    numconc = 300e6  # number conc. of initial droplet spectrum [m^-3]
+    numconc = 50e6  # number conc. of initial droplet spectrum [m^-3]
     geomean = 4.0e-8  # geometric mean radius of initial droplet spectrum [m]
     geosig = 1.4  # geometric standard deviation of initial droplet spectrum
     nsupers_pergbx = 256  # no. of super-droplets per gridbox to initialise
@@ -146,7 +146,7 @@ def inputfiles(
     )
 
     ### KiD Dynamics
-    wmax_const = 4  # circa. max vertical velocity (is maximum w*rho_dry [kg m^-2 s^-1])
+    wmax_const = 3  # circa. max vertical velocity (is maximum w*rho_dry [kg m^-2 s^-1])
     tscale_const = 600  # timescale of sinusoid [s]
     psurf_hpa = 1000  # surface pressure [hPa]
 
@@ -167,7 +167,7 @@ def inputfiles(
     MOTIONTSTEP = 1.25  # time between SDM motion [s]
     COUPLTSTEP = 1.25  # time between dynamic couplings [s]
     OBSTSTEP = 1.25  # time between SDM observations [s]
-    T_END = 3600  # time span of integration from 0s to T_END [s]
+    T_END = 7200  # time span of integration from 0s to T_END [s]
 
     ### python_bindings
     enable_terminal_velocity = (

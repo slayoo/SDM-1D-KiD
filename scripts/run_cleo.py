@@ -133,7 +133,7 @@ def inputfiles(
 
     ### superdroplet_initialisation
     ### *(!)Note:* if changing geomean or geosig, be mindful of MINRADIUS/MAXRADIUS in config.yaml
-    numconc = 150e6  # number conc. of initial droplet spectrum [m^-3]
+    numconc = 300e6  # number conc. of initial droplet spectrum [m^-3]
     geomean = 4.0e-8  # geometric mean radius of initial droplet spectrum [m]
     geosig = 1.4  # geometric standard deviation of initial droplet spectrum
     nsupers_pergbx = 256  # no. of super-droplets per gridbox to initialise

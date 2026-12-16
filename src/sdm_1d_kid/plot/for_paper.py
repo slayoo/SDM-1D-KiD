@@ -630,3 +630,41 @@ def t10(
         da, quantiles=quantiles, stddev=use_stddev, std_err=use_standard_error
     )
     return float(mean), [float(s) for s in spread]
+
+
+def mean_incloud_numconc(ds):
+    """Time mean of the in-cloud mean droplet number concentration (over gridboxes with
+    N_d > 0, see plot_incloud_mean_numconc) of each ensemble member (times without cloud
+    are ignored)."""
+    incloud = ds.numconc_d.where(ds.numconc_d > 0.0).mean("height")
+    return incloud.mean("time_sds")
+
+
+def _dvol_var(ds, name, height):
+    """'name' (dvol or dvol_sigma) at 'height' or, if None, at cloud base (see plot_dvol)."""
+    if height is None:
+        return _at_cloud_base(ds[name], ds)
+    return _at_height(ds[name], height)
+
+
+def max_dvol(ds, height=None):
+    """Maximum over time of D_vol at 'height' (or, if None, cloud base) of each member."""
+    return _dvol_var(ds, "dvol", height).max("time_sds")
+
+
+def mean_dvol(ds, height=None):
+    """Time mean of D_vol at 'height' (or, if None, cloud base) of each member (times
+    without droplets are ignored)."""
+    return _dvol_var(ds, "dvol", height).mean("time_sds")
+
+
+def max_dvol_sigma(ds, height=None):
+    """Maximum over time of sigma (standard deviation of droplet diameters about D_vol) at
+    'height' (or, if None, cloud base) of each member."""
+    return _dvol_var(ds, "dvol_sigma", height).max("time_sds")
+
+
+def mean_dvol_sigma(ds, height=None):
+    """Time mean of sigma (standard deviation of droplet diameters about D_vol) at 'height'
+    (or, if None, cloud base) of each member (times without droplets are ignored)."""
+    return _dvol_var(ds, "dvol_sigma", height).mean("time_sds")

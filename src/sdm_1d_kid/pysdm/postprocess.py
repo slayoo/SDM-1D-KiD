@@ -184,6 +184,8 @@ def add_size_distributions(ds, rundir, spectra_times, sddiags_every, rho_sol):
 
     import numpy as np
 
+    logger.info("adding size distributions to dataset")
+
     itimes = np.arange(0, len(spectra_times), sddiags_every)
     nmissing = np.count_nonzero(np.isnan(spectra_times[itimes]))
     if nmissing:
@@ -276,7 +278,7 @@ def add_size_distributions(ds, rundir, spectra_times, sddiags_every, rho_sol):
         ),
     )
     for raw_name, edges_name, name, dim, per_bin, attrs in spectra:
-        spectrum = _load_npy(rundir, raw_name, mmap=True)
+        spectrum = _load_npy(rundir, raw_name)
         if spectrum is None:
             logger.info(f"no '{raw_name}' in {rundir}, skipping it")
             continue
@@ -872,6 +874,8 @@ def create_ensemble_dataset(
     check_radius_ranges(
         outputdata["cloud_water_radius_range"], outputdata["rain_water_radius_range"]
     )
+
+    logger.info("running ensemble dataset creation pipeline")
     return (
         open_ensemble(run_datasets, sddiags_every, rho_sol)
         .pipe(add_height, float(kid_config["zdelta"]))
@@ -925,6 +929,7 @@ def main(
         f"rho_sol=2016.5 assumes Cleo's NaCl solute (kappa=1.243), not kappa={kappa}"
     )
 
+    logger.info("creating ensemble dataset")
     ds = create_ensemble_dataset(
         config,
         run_datasets,
@@ -944,7 +949,18 @@ def main(
                 f"Cannot write post-processed dataset for PySDM: parent directory doesn't exist, {postprocpath}"
             )
         filename = postprocpath / f"{ensemble_name}.zarr"
-        ds.to_zarr(filename, mode="w", zarr_format=2)
+        logger.info("writing dataset to zarr")
+        # one chunk (i.e. one file) per ensemble member for each variable
+        encoding = {
+            name: {
+                "chunks": tuple(
+                    1 if d == "ensemble" else n for d, n in da.sizes.items()
+                )
+            }
+            for name, da in ds.data_vars.items()
+            if "ensemble" in da.dims
+        }
+        ds.to_zarr(filename, mode="w", zarr_format=2, encoding=encoding)
         logger.info(f"post-processed ensemble dataset written to: {filename}")
 
     return ds

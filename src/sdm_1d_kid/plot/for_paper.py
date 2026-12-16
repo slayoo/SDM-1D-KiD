@@ -132,7 +132,7 @@ def _plot_ensemble_diffmean_diffspread(
     def mean_and_spread_sqrd(d):
         variance = d.var("ensemble", ddof=1)
         if use_standard_error:
-            variance = variance / d.sizes["ensemble"]
+            variance = variance / d.count("ensemble")
         return d.mean("ensemble"), variance
 
     mean, spread_sqrd = mean_and_spread_sqrd(da)
@@ -464,3 +464,169 @@ def thermodynamics_comparison_plot(
     logger.info(
         f"{var} max difference = {maxdiff:.3g} {units} ({relative:.3g}% relative to mean)"
     )
+
+
+# %% ------------------- SUMMARY STATISTICS OF ENSEMBLES -------------------- #
+def _ensemble_spread(da, quantiles=(0.16, 0.5, 0.84), stddev=False, std_err=False):
+    """Spread of 'da' across its ensemble members (dimension "ensemble").
+
+    Returns the mean +/- standard error of the ensemble mean, std / sqrt(n), if 'std_err' is True,
+    else the mean +/- sample (ddof=1) standard deviation if 'stddev' is True, else
+    the 'quantiles' of the members (with a new "quantile" dimension). NaN members
+    (e.g. at times without cloud) are ignored, so n is the number of members with a value.
+    """
+    import numpy as np
+
+    if stddev or std_err:
+        mean = da.mean(dim="ensemble")
+        std = da.std(dim="ensemble", ddof=1)
+        if std_err:
+            err = std / np.sqrt(da.count("ensemble"))
+            return mean - err, mean + err
+        else:
+            return mean - std, mean + std
+    else:
+        return da.chunk({"ensemble": -1}).quantile(quantiles, dim="ensemble")
+
+
+def _first_time(condition, dim):
+    """Value of coordinate 'dim' when 'condition' (dims: ensemble, dim) is first True, for
+    each ensemble member (NaN for members where it is never True)."""
+    condition = condition.compute()  # small (ensemble, dim), so index with numpy
+    first = condition.argmax(dim)  # index of first True (0 if never True)
+    time = condition[dim].isel({dim: first}).drop_vars(dim, errors="ignore")
+    return time.where(condition.any(dim))
+
+
+# %% ------------------------- ENSEMBLE METRICS --------------------------- #
+def max_meanlwp(
+    ds,
+    tol=1e-6,
+    quantiles=(0.16, 0.5, 0.84),
+    use_stddev=False,
+    use_standard_error=False,
+):
+    """Maximum over time of the ensemble mean liquid water path (LWP), averaged over all
+    times when the ensemble mean LWP is within 'tol' [kg m^-2] of its maximum, and the spread
+    across ensemble members of their LWP at those times (see _ensemble_spread).
+    """
+    ensemble_mean = ds.lwp.mean(dim="ensemble")
+    is_near_max = (ensemble_mean >= ensemble_mean.max("time") - tol).compute()
+    lwp_near_max = ds.lwp.where(is_near_max, drop=True).mean("time")
+
+    max_meanlwp = lwp_near_max.mean(
+        "ensemble"
+    )  # mean over ensemble of max LWP (within tolerance)
+    spread = _ensemble_spread(
+        lwp_near_max, quantiles=quantiles, stddev=use_stddev, std_err=use_standard_error
+    )
+    return float(max_meanlwp), [float(s) for s in spread]
+
+
+def max_lwp(
+    ds,
+    quantiles=(0.16, 0.5, 0.84),
+    use_stddev=False,
+    use_standard_error=False,
+):
+    """Ensemble mean of the maximum over time of each member's liquid water path (LWP), and
+    the spread of those maxima across ensemble members (see _ensemble_spread)."""
+    da = ds.lwp.max("time").load()  # one value per member
+    mean = da.mean(dim="ensemble")
+    spread = _ensemble_spread(
+        da, quantiles=quantiles, stddev=use_stddev, std_err=use_standard_error
+    )
+    return float(mean), [float(s) for s in spread]
+
+
+def mean_lwp(
+    ds,
+    quantiles=(0.16, 0.5, 0.84),
+    use_stddev=False,
+    use_standard_error=False,
+):
+    """Mean over time and ensemble of liquid water path (LWP),
+    and the spread of the time mean LWP across ensemble members.
+    """
+    da = ds.lwp.mean("time").load()
+    mean = da.mean(dim="ensemble")
+    spread = _ensemble_spread(
+        da, quantiles=quantiles, stddev=use_stddev, std_err=use_standard_error
+    )
+    return float(mean), [float(s) for s in spread]
+
+
+def max_rolling_surfprecip(
+    ds, quantiles=(0.16, 0.5, 0.84), use_stddev=False, use_standard_error=False
+):
+    """Ensemble mean of the maximum over time of each member's (centred) rolling mean surface
+    precipitation rate, and the spread of those maxima across ensemble members (see
+    _ensemble_spread)."""
+    da = ds.surfprecip_rolling.max("time").load()
+    mean = da.mean(dim="ensemble")
+    spread = _ensemble_spread(
+        da, quantiles=quantiles, stddev=use_stddev, std_err=use_standard_error
+    )
+    return float(mean), [float(s) for s in spread]
+
+
+def max_accumulated_surfprecip(
+    ds, quantiles=(0.16, 0.5, 0.84), use_stddev=False, use_standard_error=False
+):
+    """Ensemble mean of the maximum over time (i.e. final) of each member's
+    accumulated surface precipitation, and the spread of those maxima across
+    ensemble members (see _ensemble_spread)."""
+    da = ds.surfprecip_cumulative.max("time").load()
+    mean = da.mean(dim="ensemble")
+    spread = _ensemble_spread(
+        da, quantiles=quantiles, stddev=use_stddev, std_err=use_standard_error
+    )
+    return float(mean), [float(s) for s in spread]
+
+
+def precip_onset_time(
+    ds,
+    threshold=1e-4,
+    quantiles=(0.16, 0.5, 0.84),
+    use_stddev=False,
+    use_standard_error=False,
+):
+    """Ensemble mean of the time of precipitation onset of each member, i.e. the first time
+    its surface precipitation rate > 'threshold' [mm hr^-1], and the spread of those times
+    across ensemble members (see _ensemble_spread). Members without precipitation (onset
+    NaN) are ignored."""
+    da = _first_time(ds.surfprecip_rate > threshold, "time")  # one value per member
+    mean = da.mean(dim="ensemble")
+    spread = _ensemble_spread(
+        da, quantiles=quantiles, stddev=use_stddev, std_err=use_standard_error
+    )
+    return float(mean), [float(s) for s in spread]
+
+
+def t10(
+    ds,
+    radius=40e-6,
+    fraction=0.1,
+    quantiles=(0.16, 0.5, 0.84),
+    use_stddev=False,
+    use_standard_error=False,
+):
+    """Ensemble mean of the first time when at least 'fraction' (default 10%) of the total
+    liquid mass in the domain (above the surface) is in drops with radius > 'radius' [m]
+    (default 40 um) in each member, and the spread of those times across ensemble members
+    (see _ensemble_spread). Members where this never happens (time NaN) are ignored.
+
+    Uses the size distribution "mass_distrib", so the times are superdroplet diagnostics
+    times, "time_sds", and drops are in a bin if the bin's centre radius > 'radius'.
+    Assumes all gridboxes have the same volume.
+    """
+    mass = ds.mass_distrib.where(ds.height_lower >= 0.0).sum("height")
+    total_mass = mass.sum("radius_bin")
+    large_mass = mass.where(ds.radius_bin > radius).sum("radius_bin")
+    is_rain = (large_mass >= fraction * total_mass) & (total_mass > 0.0)
+    da = _first_time(is_rain, "time_sds")  # one value per member
+    mean = da.mean(dim="ensemble")
+    spread = _ensemble_spread(
+        da, quantiles=quantiles, stddev=use_stddev, std_err=use_standard_error
+    )
+    return float(mean), [float(s) for s in spread]

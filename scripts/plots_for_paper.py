@@ -125,6 +125,8 @@ cleo_model = "Cleo"
 pysdm_model = "PySDM"
 cleo_lstyle = [cleo_model, "dashed"]
 pysdm_lstyle = [pysdm_model, "dotted"]
+cleo_markers = [cleo_model, "o", "k"]  # model, marker, markercolor
+pysdm_markers = [pysdm_model, "s", "mediumblue"]
 
 ### for diff kernels (order in dict is also zorder on plot)
 alpha = 0.8
@@ -132,7 +134,7 @@ lwdth = 1.5
 styles_kernels = {  # name: [label, colour, alpha, linewidth]
     "long1974": ["Long 1974", "tab:blue", alpha, lwdth],
     "consteffhydro_0p75": [r"Const. $E_{\mathrm{coll}}$", "tab:green", alpha, lwdth],
-    "berry1967": ["Berry 1967", "tab:purple", alpha, lwdth],
+    "berry1967": ["Berry 1967", "tab:brown", alpha, lwdth],
     "condevap_only": ["no collisions", "tab:red", alpha, lwdth],
 }
 
@@ -161,15 +163,59 @@ styles_fv = {  # name: [label, colour, alpha, linewidth]
 ### for diff aerosol/updraught (order in dict is also zorder on plot)
 alpha = 0.8
 styles_numconc_updraught = {  # name: [label, colour, alpha, linewidth]
-    "long1974_7200s": [r"$\tilde{w}_1=3 m/s$", *styles_kernels["long1974"][1:-1], 1.5],
-    "long1974_numconc150_7200s": [r"$\tilde{w}_1=3 m/s$", "tab:blue", alpha, 2.0],
-    "long1974_numconc300_7200s": [r"$\tilde{w}_1=3 m/s$", "tab:blue", alpha, 2.5],
-    "long1974_w2_numconc50": [r"$\tilde{w}_1=2 m/s$", "tab:brown", alpha, 1.5],
-    "long1974_w2_numconc150": [r"$\tilde{w}_1=2 m/s$", "tab:brown", alpha, 2.0],
-    "long1974_w2_numconc300": [r"$\tilde{w}_1=2 m/s$", "tab:brown", alpha, 2.5],
-    "long1974_w4_numconc50": [r"$\tilde{w}_1=4 m/s$", "tab:pink", alpha, 1.5],
-    "long1974_w4_numconc150": [r"$\tilde{w}_1=4 m/s$", "tab:pink", alpha, 2.0],
-    "long1974_w4_numconc300": [r"$\tilde{w}_1=4 m/s$", "tab:pink", alpha, 2.5],
+    "long1974_7200s": [
+        r"$\tilde{w}_1=3\,\mathrm{kg\,m^{-2}\,s^{-1}}$",
+        *styles_kernels["long1974"][1:-1],
+        1.5,
+    ],
+    "long1974_numconc150_7200s": [
+        r"$\tilde{w}_1=3\,\mathrm{kg\,m^{-2}\,s^{-1}}$",
+        "tab:blue",
+        alpha,
+        2.0,
+    ],
+    "long1974_numconc300_7200s": [
+        r"$\tilde{w}_1=3\,\mathrm{kg\,m^{-2}\,s^{-1}}$",
+        "tab:blue",
+        alpha,
+        2.5,
+    ],
+    "long1974_w2_numconc50": [
+        r"$\tilde{w}_1=2\,\mathrm{kg\,m^{-2}\,s^{-1}}$",
+        "tab:purple",
+        alpha,
+        1.5,
+    ],
+    "long1974_w2_numconc150": [
+        r"$\tilde{w}_1=2\,\mathrm{kg\,m^{-2}\,s^{-1}}$",
+        "tab:purple",
+        alpha,
+        2.0,
+    ],
+    "long1974_w2_numconc300": [
+        r"$\tilde{w}_1=2\,\mathrm{kg\,m^{-2}\,s^{-1}}$",
+        "tab:purple",
+        alpha,
+        2.5,
+    ],
+    "long1974_w4_numconc50": [
+        r"$\tilde{w}_1=4\,\mathrm{kg\,m^{-2}\,s^{-1}}$",
+        "tab:pink",
+        alpha,
+        1.5,
+    ],
+    "long1974_w4_numconc150": [
+        r"$\tilde{w}_1=4\,\mathrm{kg\,m^{-2}\,s^{-1}}$",
+        "tab:pink",
+        alpha,
+        2.0,
+    ],
+    "long1974_w4_numconc300": [
+        r"$\tilde{w}_1=4\,\mathrm{kg\,m^{-2}\,s^{-1}}$",
+        "tab:pink",
+        alpha,
+        2.5,
+    ],
 }
 
 ### diff thermo (order in dict is also zorder on plot)
@@ -183,11 +229,11 @@ styles_thermo = {  # name: [label, colour, alpha, linewidth]
         alpha,
         lwdth,
     ],
-    "long1974_exner": ["$\u03a0$", "brown", alpha, lwdth],
+    "long1974_exner": ["$\u03a0$", "darkviolet", alpha, lwdth],
     "long1974_exneruniformrho": [
         "$\u03a0$ - const. $\u03c1_{d}$",
-        "orangered",
-        alpha,
+        "palevioletred",
+        1.0,
         lwdth,
     ],
 }
@@ -202,6 +248,7 @@ styles_nsupers = {  # name: [label, colour, alpha, linewidth]
     "long1974_nsupers32": ["$n=32$", colors[2], alpha, lwdth],
     "long1974_nsupers64": ["$n=64$", colors[3], alpha, lwdth],
     "long1974_nsupers128": ["$n=128$", colors[4], alpha, lwdth],
+    "long1974": ["$n=256$", colors[5], alpha, lwdth],
 }
 
 all_styles = (
@@ -351,7 +398,7 @@ axs[0].set_xlim(0, 3600)  # sharex=True -> xlim applies to all axes
 
 fig.tight_layout()
 
-filename = "testing_fig5"
+filename = "testing_fig5_raw"
 plt.show()
 save_or_show_figure(fig, args.savefigpath, filename)
 
@@ -387,7 +434,7 @@ axs[0].set_xlim(0, 3600)  # sharex=True -> xlim applies to all axes
 
 fig.tight_layout()
 
-filename = "testing_fig6"
+filename = "testing_fig6_raw"
 plt.show()
 save_or_show_figure(fig, args.savefigpath, filename)
 
@@ -428,7 +475,7 @@ axs[0].set_xlim(0, 3600)  # sharex=True -> xlim applies to all axes
 
 fig.tight_layout()
 
-filename = "testing_fig7"
+filename = "testing_fig7_raw"
 plt.show()
 save_or_show_figure(fig, args.savefigpath, filename)
 
@@ -584,6 +631,81 @@ axs[4].set_yscale("log")
 axs[5].set_yscale("log")
 
 axs[0].set_xlim(0, 3600)  # sharex=True -> xlim applies to all axes
+
+fig.tight_layout()
+
+filename = "testing_fig8_raw"
+plt.show()
+save_or_show_figure(fig, args.savefigpath, filename)
+
+# %% Plot Nsupers Convergence
+fig, axes = plt.subplots(nrows=4, ncols=2, figsize=(12, 16), sharex=True)
+
+x_offsets = {cleo_model: 0.90, pysdm_model: 1.10}  # * offset so models don't overlap
+time_slice = slice(None, 3600)
+
+
+def plot_median_and_mean(ax, metric, ds, x, marker, color, model=None):
+    """Plot median with 16th-84th percentile bars (grey, shifted right) and mean +/- std
+    (in 'color') of 'metric(ds)' at 'x'. If 'model' is given, add legend labels."""
+    errorbar_kwargs = {"fmt": marker, "fillstyle": "none", "capsize": 3}
+
+    def errorbars_from_spread(y1, lower, upper):
+        return [[max(y1 - lower, 0.0)], [max(upper - y1, 0.0)]]  # asymmetric bars
+
+    _, (lower, median, upper) = metric(ds, quantiles=(0.16, 0.5, 0.84))
+    ax.errorbar(
+        x * 1.06,
+        median,
+        yerr=errorbars_from_spread(median, lower, upper),
+        color="grey",
+        label=f"{model} (q16, q50, q84)" if model else None,
+        **errorbar_kwargs,
+    )
+
+    mean, (lower, upper) = metric(ds, use_stddev=True)
+    ax.errorbar(
+        x,
+        mean,
+        yerr=errorbars_from_spread(mean, lower, upper),
+        color=color,
+        label=model + r" ($\mu \pm \sigma$)" if model else None,
+        **errorbar_kwargs,
+    )
+
+
+metrics = [
+    (p4p.max_lwp, r"max. LWP / kg m$^{-2}$"),
+    (p4p.mean_lwp, r"$\overline{\mathrm{LWP}}$ / kg m$^{-2}$"),
+    (
+        p4p.max_rolling_surfprecip,
+        "max. rolling mean\nsurface precip. rate / mm hr$^{-1}$",
+    ),
+    (p4p.max_accumulated_surfprecip, "total accumulated\nsurface precip. / mm"),
+    (p4p.t10, r"$t_{10}$ / s"),
+    (p4p.precip_onset_time, "surface precip. onset time / s"),
+]
+for i, (name, (label, _, _, _)) in enumerate(styles_nsupers.items()):
+    nsupers = int(label.strip("$").split("=")[-1])  # e.g. "$n=8$" -> 8
+    for dataset, (model, marker, color) in zip(
+        [cleo_cat[name], pysdm_cat[name]], [cleo_markers, pysdm_markers]
+    ):
+        ds = open_ds_to_km(dataset).sel(time=time_slice, time_sds=time_slice)
+        x = nsupers * x_offsets[model]
+        func_args = [ds, x, marker, color, model if i == 0 else None]
+        for ax, (func, _) in zip(axes.flatten(), metrics):
+            plot_median_and_mean(ax, func, *func_args)
+
+for ax, (_, ylabel) in zip(axes.flatten(), metrics):
+    ax.set_ylabel(ylabel)
+
+axes[0, 1].legend()
+xticks = [8, 16, 32, 64, 128, 256]
+axes[0, 0].set_xscale("log", base=2)
+axes[0, 0].set_xticks(xticks)
+axes[0, 0].set_xticklabels([str(x) for x in xticks])
+for ax in axes[-1, :]:
+    ax.set_xlabel(r"$n_{\mathrm{SD}}$")
 
 fig.tight_layout()
 
